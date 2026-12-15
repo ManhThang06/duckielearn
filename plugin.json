@@ -1,0 +1,11 @@
+{
+  "name": "duckielearn",
+  "displayName": "DuckieLearn",
+  "version": "1.0.0",
+  "description": "Tạo khung kiến thức học nhanh thực chiến (1–2 tuần) kèm sơ đồ tổng quan PNG, tài liệu DOCX định dạng đẹp và file PDF.",
+  "suggestedPrompts": [
+    "Tôi muốn học Kubernetes trong 10 ngày để tự deploy web app",
+    "Tạo khung kiến thức học AWS từ đầu",
+    "Giúp tôi học CNN và tự huấn luyện mô hình phân loại ảnh trong 1 tuần"
+  ]
+}
