@@ -1,8 +1,10 @@
 {
   "name": "duckielearn",
   "displayName": "DuckieLearn",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Tạo khung kiến thức học nhanh thực chiến (1–2 tuần) kèm sơ đồ tổng quan PNG, tài liệu DOCX định dạng đẹp và file PDF.",
+  "repository": "https://github.com/ManhThang06/duckielearn",
+  "homepage": "https://github.com/ManhThang06/duckielearn",
   "suggestedPrompts": [
     "Tôi muốn học Kubernetes trong 10 ngày để tự deploy web app",
     "Tạo khung kiến thức học AWS từ đầu",

@@ -35,6 +35,11 @@ Script [build_guide.py](../scripts/build_guide.py) đọc 1 file JSON UTF-8 theo
           "name": "Tên kiến thức / khái niệm",
           "why": "1 câu: nó đóng vai trò gì trong bức tranh chung",
           "how_to_learn": "Cách học nhanh: tập trung điểm nào, học theo thứ tự nào, tránh sa đà vào đâu",
+          "explanation": {
+            "terms": "Giải thích các thuật ngữ xuất hiện ở cột Kiến thức & Cách học bằng ngôn ngữ bình dân cho người ngoài ngành.",
+            "why_this_way": "Lý giải vì sao nên học theo cách/thứ tự đề xuất ở cột Cách học hiệu quả.",
+            "analogy": "Ví dụ so sánh với một tình huống quen thuộc trong cuộc sống hằng ngày."
+          },
           "resources": [
             {
               "title": "Tên tài nguyên ngắn gọn",
@@ -86,9 +91,10 @@ Script [build_guide.py](../scripts/build_guide.py) đọc 1 file JSON UTF-8 theo
 
 ## 2. Quy chuẩn chất lượng nội dung
 
+- **Tên thư mục đầu ra**: Viết hoa phần tên kiến thức, giữ nguyên phần thời lượng viết thường (ví dụ `nhap-mon-hoc-may-14-ngay` → `NHAP-MON-HOC-MAY-14-ngay`, `kubernetes-10-ngay` → `KUBERNETES-10-ngay`).
 - **Ngôn ngữ (`language`)**: Đặt `"vi"` khi người học dùng tiếng Việt, `"en"` khi người học dùng tiếng Anh. Toàn bộ nội dung JSON viết nhất quán theo ngôn ngữ đó.
 - **Số phần (`modules`)**: Lý tưởng **3–5 phần** (chủ đề dễ 2–3 ngày có thể 2–3 phần; chủ đề trung bình 1–2 tuần nên 4–5 phần). Không chia vụn quá 6 phần.
-- **Số khái niệm mỗi phần (`concepts`)**: **3–5 khái niệm** trọng yếu nhất (80/20). Tuyệt đối không viết thành giáo trình dài dòng; mỗi mục chỉ gồm tên, vai trò, cách học và 1–3 nguồn chọn lọc.
+- **Số khái niệm mỗi phần (`concepts`)**: **3–5 khái niệm** trọng yếu nhất (80/20). Tuyệt đối không viết thành giáo trình dài dòng; mỗi mục gồm tên, vai trò, cách học, phần `explanation` (`terms`, `why_this_way`, `analogy` viết dễ hiểu cho người ngoài ngành) và 1–3 nguồn chọn lọc.
 - **URL nguồn học**: Chỉ dùng link thật đã tìm qua công cụ web search hoặc URL tài liệu chính thức chắc chắn tồn tại. Không bịa link.
 - **Ví dụ & bài tập**: Mỗi phần có **1–2 ví dụ** thực tế và **2–3 bài tập nhỏ** kèm `done_criteria` rõ ràng.
 - **Bài tập lớn (`capstone`)**: Bắt buộc có `milestones` gắn song hành với từng phần trong `modules` để người học vừa học vừa dựng dự án ngay từ ngày đầu.

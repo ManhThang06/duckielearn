@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Self-test for build_guide.py: validates Vietnamese PNG, DOCX, and PDF output."""
+"""Self-test for build_guide.py: validates folder naming, 4-col DOCX layout, PNG, and PDF."""
 
 from __future__ import annotations
 
@@ -9,7 +9,12 @@ import sys
 import tempfile
 from pathlib import Path
 
-SCRIPT = Path(__file__).parent / "build_guide.py"
+from docx import Document
+
+SCRIPT_DIR = Path(__file__).parent
+SCRIPT = SCRIPT_DIR / "build_guide.py"
+sys.path.insert(0, str(SCRIPT_DIR))
+from build_guide import format_folder_slug  # noqa: E402
 
 SAMPLE_GUIDE = {
     "language": "vi",
@@ -21,7 +26,7 @@ SAMPLE_GUIDE = {
     "learner_background": "Đã biết Linux cơ bản, Docker và viết file YAML",
     "target_outcome": "Tự đóng gói, triển khai, expose và debug một ứng dụng web + database trên cụm K8s local (kind/minikube)",
     "overview": [
-        "Kubernetes (K8s) là hệ thống điều phối container giúp ứng dụng tự phục hồi, mở rộng và cập nhật không gián đoạn. Thay vì đọc tài liệu theo thứ tự bảng chữ cái, bạn chỉ cần nắm 4 khối cốt lõi: Kiến trúc & Workload, Kết nối mạng & Cấu hình, Lưu trữ & Gỡ lỗi, rồi ghép tất cả vào một dự án hoàn chỉnh.",
+        "Kubernetes (K8s) là hệ thống điều phối container giúp ứng dụng tự phục hồi, mở rộng và cập nhật không gián đoạn. Thay vì đọc tài liệu theo thứ tự bảng chữ cái, bạn chỉ cần nắm 3 khối cốt lõi: Kiến trúc & Workload, Kết nối mạng & Cấu hình, Lưu trữ & Gỡ lỗi, rồi ghép tất cả vào một dự án hoàn chỉnh.",
         "Trong 10 ngày này, mỗi khái niệm bạn chỉ đọc đủ để hiểu vai trò của nó trong bức tranh chung, sau đó thực hành ngay trên cụm local bằng kubectl."
     ],
     "study_plan": [
@@ -40,6 +45,11 @@ SAMPLE_GUIDE = {
                     "name": "Kiến trúc Control Plane & Node",
                     "why": "Nắm luồng đi của lệnh kubectl tới API Server → etcd → Scheduler → kubelet.",
                     "how_to_learn": "Vẽ lại sơ đồ 5 thành phần chính trên 1 trang giấy; không cần cài cụm thủ công kiểu Hard Way.",
+                    "explanation": {
+                        "terms": "Control Plane là 'bộ não' ra quyết định; Worker Node là máy trực tiếp chạy ứng dụng; `kubectl` là bộ đàm gửi lệnh; `etcd` là sổ ghi chép trạng thái; Scheduler là người xếp chỗ.",
+                        "why_this_way": "Cài cụm thủ công rất dễ sa vào lỗi cấu hình mạng và chứng chỉ bảo mật, trong khi 90% công việc hằng ngày chỉ cần hiểu ai gọi ai để biết chỗ tìm lỗi.",
+                        "analogy": "Giống hãng vận tải: tổng đài điều phối (Control Plane) cầm sổ đơn hàng (`etcd`) phân tuyến (Scheduler) cho các tài xế xe tải (Node) chở hàng đúng địa chỉ."
+                    },
                     "resources": [
                         {"title": "Kubernetes Components (Docs)", "url": "https://kubernetes.io/docs/concepts/overview/components/", "note": "Đọc mục Control Plane & Node"},
                         {"title": "Kubernetes Basics Interactive", "url": "https://kubernetes.io/docs/tutorials/kubernetes-basics/", "note": "Module 1–2"}
@@ -49,6 +59,11 @@ SAMPLE_GUIDE = {
                     "name": "Pod, ReplicaSet & Deployment",
                     "why": "Deployment là đơn vị triển khai thực tế giúp tự hồi sinh Pod và rolling update.",
                     "how_to_learn": "So sánh sự khác nhau giữa tạo Pod trực tiếp và tạo qua Deployment; thử xóa Pod xem K8s tự tạo lại.",
+                    "explanation": {
+                        "terms": "Pod là đơn vị chạy nhỏ nhất bọc lấy ứng dụng; ReplicaSet là bộ đếm giữ đúng số bản sao đang chạy; Deployment là lớp quản lý giúp nâng cấp phiên bản từ từ (rolling update) không tắt web.",
+                        "why_this_way": "Tự tay xóa Pod rồi thấy hệ thống tự dựng lại ngay giúp bạn nhớ bản chất 'khai báo trạng thái mong muốn' nhanh gấp nhiều lần đọc định nghĩa.",
+                        "analogy": "Pod như một nhân viên bán hàng; ReplicaSet là quản lý ca luôn bảo đảm có đủ 3 người đứng quầy; Deployment là kế hoạch thay đồng phục lần lượt từng người để cửa hàng không phải đóng cửa."
+                    },
                     "resources": [
                         {"title": "Deployments (Official Docs)", "url": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/", "note": "Tập trung spec.replicas & strategy"}
                     ]
@@ -74,6 +89,11 @@ SAMPLE_GUIDE = {
                     "name": "Service (ClusterIP, NodePort) & Ingress",
                     "why": "IP của Pod luôn thay đổi; Service cho địa chỉ DNS cố định, Ingress định tuyến HTTP theo domain/path.",
                     "how_to_learn": "Tự test gọi tên Service giữa 2 Pod bằng curl trước, rồi mới cài Ingress Controller.",
+                    "explanation": {
+                        "terms": "IP là số nhà tạm của từng Pod (đổi mỗi khi khởi động lại); Service là số hotline cố định chuyển cuộc gọi đến Pod còn sống; Ingress là cổng lễ tân chia khách vào từng phòng theo địa chỉ web.",
+                        "why_this_way": "Thử gọi nội bộ trước giúp bạn tách bạch lỗi mạng bên trong cụm với lỗi cấu hình cổng ra ngoài, tránh mò mẫm cả hai cùng lúc.",
+                        "analogy": "Thay vì gọi số di động cá nhân của từng nhân viên (IP Pod), khách gọi tổng đài công ty (Service), còn bảng chỉ dẫn ngoài sảnh tòa nhà (Ingress) dẫn đúng tầng bạn cần."
+                    },
                     "resources": [
                         {"title": "Service (Official Docs)", "url": "https://kubernetes.io/docs/concepts/services-networking/service/", "note": "Chỉ tập trung ClusterIP & NodePort"},
                         {"title": "Ingress (Official Docs)", "url": "https://kubernetes.io/docs/concepts/services-networking/ingress/", "note": "Đọc phần Path-based routing"}
@@ -82,7 +102,12 @@ SAMPLE_GUIDE = {
                 {
                     "name": "ConfigMap & Secret",
                     "why": "Giúp dùng chung 1 image cho nhiều môi trường mà không hardcode mật khẩu.",
-                    "how_to_learn": "Thử truyền ConfigMap qua biến môi trường (envFrom) và mount Secret dạng file.",
+                    "how_to_learn": "Thử truyền ConfigMap qua biến môi trường (`envFrom`) và mount Secret dạng file.",
+                    "explanation": {
+                        "terms": "ConfigMap là tờ giấy ghi cài đặt thường (tên môi trường, đường dẫn); Secret cũng giống vậy nhưng dành cho dữ liệu nhạy cảm (mật khẩu, khóa API); hardcode là ghi chết thông tin vào mã nguồn.",
+                        "why_this_way": "Thực hành song song cả 2 kiểu truyền (biến môi trường và gắn file) vì ứng dụng thực tế dùng đúng 2 cách này, giúp bạn gặp dự án nào cũng đọc hiểu ngay.",
+                        "analogy": "Cùng một chiếc máy pha cà phê (Docker image), bạn chỉ cần đổi tờ công thức pha (ConfigMap) và chìa khóa két tiền (Secret) khi đặt ở chi nhánh khác nhau."
+                    },
                     "resources": [
                         {"title": "Configuration Best Practices", "url": "https://kubernetes.io/docs/concepts/configuration/configmap/", "note": "Xem ví dụ envFrom"}
                     ]
@@ -108,6 +133,11 @@ SAMPLE_GUIDE = {
                     "name": "PV, PVC & StorageClass",
                     "why": "Filesystem trong container mất sạch khi Pod chết; PVC giúp tách vòng đời dữ liệu khỏi Pod.",
                     "how_to_learn": "Tạo một PVC gắn vào Postgres Pod, xóa Pod rồi kiểm tra dữ liệu bảng còn nguyên.",
+                    "explanation": {
+                        "terms": "PV (PersistentVolume) là ổ cứng thật trong kho; PVC (PersistentVolumeClaim) là phiếu xin mượn dung lượng của ứng dụng; StorageClass là bộ quy tắc tự cấp ổ đĩa mới.",
+                        "why_this_way": "Cố tình xóa Pod cơ sở dữ liệu để kiểm chứng là cách duy nhất chắc chắn dữ liệu thực sự nằm ngoài container chứ không bị lưu nhầm vào bộ nhớ tạm.",
+                        "analogy": "Pod như nhân viên dùng máy tính công ty; nếu chỉ lưu file ngoài Desktop thì đổi máy sẽ mất, còn gắn PVC giống lưu thẳng lên ổ đĩa chung của phòng ban."
+                    },
                     "resources": [
                         {"title": "Persistent Volumes (Docs)", "url": "https://kubernetes.io/docs/concepts/storage/persistent-volumes/", "note": "Nắm luồng Pod → PVC → PV"}
                     ]
@@ -116,6 +146,11 @@ SAMPLE_GUIDE = {
                     "name": "Liveness/Readiness Probes & Troubleshooting",
                     "why": "80% thời gian vận hành là kiểm tra vì sao Pod không Ready hoặc bị OOMKilled.",
                     "how_to_learn": "Thuộc bộ 4 lệnh vàng: `get`, `describe`, `logs --previous`, `exec -it`.",
+                    "explanation": {
+                        "terms": "Readiness Probe hỏi 'ứng dụng đã sẵn sàng đón khách chưa'; Liveness Probe hỏi 'ứng dụng có bị treo đơ không để khởi động lại'; OOMKilled nghĩa là bị tắt do ngốn hết RAM cho phép.",
+                        "why_this_way": "Nhớ đúng 4 lệnh cốt lõi giúp bạn khoanh vùng 90% sự cố trong 1 phút mà không bị ngợp giữa hàng chục lệnh quản trị khác.",
+                        "analogy": "Giống khám sức khỏe định kỳ: Readiness kiểm tra quán đã mở bếp chưa trước khi cho khách vào, còn Liveness kiểm tra bếp có bị kẹt không để gọi kỹ thuật khởi động lại."
+                    },
                     "resources": [
                         {"title": "Debug Running Pods", "url": "https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/", "note": "Thực hành theo checklist"}
                     ]
@@ -166,10 +201,18 @@ SAMPLE_GUIDE = {
 
 
 def main() -> None:
+    # Verify folder naming convention: uppercase knowledge part, lowercase duration suffix
+    assert format_folder_slug("nhap-mon-hoc-may-14-ngay") == "NHAP-MON-HOC-MAY-14-ngay"
+    assert format_folder_slug("kubernetes-thuc-chien-10-ngay") == "KUBERNETES-THUC-CHIEN-10-ngay"
+    assert format_folder_slug("aws-serverless-7-days") == "AWS-SERVERLESS-7-days"
+    assert format_folder_slug("git-co-ban") == "GIT-CO-BAN"
+
     with tempfile.TemporaryDirectory() as tmp:
         tmp_dir = Path(tmp)
-        json_path = tmp_dir / "guide_data.json"
-        out_dir = tmp_dir / "out"
+        folder_name = format_folder_slug(SAMPLE_GUIDE["slug"])
+        out_dir = tmp_dir / folder_name
+        out_dir.mkdir(parents=True, exist_ok=True)
+        json_path = out_dir / "guide_data.json"
         json_path.write_text(json.dumps(SAMPLE_GUIDE, ensure_ascii=False, indent=2), encoding="utf-8")
 
         res = subprocess.run(
@@ -183,6 +226,19 @@ def main() -> None:
         assert Path(report["png"]["path"]).exists()
         assert Path(report["docx"]["path"]).exists()
         assert Path(report["pdf"]["path"]).exists()
+
+        # Verify unified hero+metadata table (3x2) and 4-column concept tables
+        doc = Document(report["docx"]["path"])
+        assert len(doc.tables[0].rows) == 3 and len(doc.tables[0].columns) == 2, "Hero + metadata must be one unified 3x2 table"
+        four_col_tables = [t for t in doc.tables if len(t.columns) == 4]
+        assert len(four_col_tables) == len(SAMPLE_GUIDE["modules"]), "Each module must have a 4-column concepts table"
+        headers = [c.text.strip() for c in four_col_tables[0].rows[0].cells]
+        assert headers == [
+            "Kiến thức cốt lõi",
+            "Cách học hiệu quả",
+            "Giải thích kiến thức",
+            "Nguồn học chọn lọc",
+        ], f"Unexpected 4-col headers: {headers}"
         print("ALL CHECKS PASSED")
 
 

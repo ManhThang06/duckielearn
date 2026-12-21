@@ -15,7 +15,7 @@ Mục tiêu của skill này là giúp người học nhìn rõ **bức tranh t�
 ## Quy tắc cốt lõi
 
 1. **Hỏi làm rõ trước khi tạo tài liệu**: Không vội sinh khung chung chung khi chủ đề quá rộng hoặc chưa rõ nền tảng và quỹ thời gian của người học.
-2. **Không viết sách giáo khoa**: Không đổ lý thuyết dài dòng vào tài liệu. Chỉ nêu **tên kiến thức + vai trò ngắn + cách học hiệu quả + nguồn học chọn lọc** đã kiểm chứng.
+2. **Không viết sách giáo khoa**: Không đổ lý thuyết dài dòng vào tài liệu. Chỉ nêu **tên kiến thức + vai trò ngắn + cách học hiệu quả + giải thích bình dân cho người ngoài ngành + nguồn học chọn lọc** đã kiểm chứng.
 3. **Học đi đôi với làm**: Mỗi phần đều có **ví dụ thực tế** và **bài tập nhỏ** có tiêu chí hoàn thành; cuối tài liệu có **bài tập lớn (Final Capstone)** chia mốc làm song hành theo từng phần.
 4. **Ngôn ngữ tự khớp**: Xuất nội dung tài liệu theo đúng ngôn ngữ người học dùng (mặc định tiếng Việt nếu prompt tiếng Việt, tiếng Anh nếu prompt tiếng Anh).
 
@@ -49,7 +49,11 @@ Sau khi người học xác nhận phạm vi:
    - Khái quát hóa bức tranh toàn cảnh trước (tại sao kiến thức này tồn tại, gồm các mảnh ghép nào liên kết với nhau).
    - Chia thành **3–5 phần (modules)** hợp lý theo tiến độ thời gian của người học (chủ đề dễ có thể 2–3 phần).
    - Mỗi phần bao gồm:
-     - **Danh sách khái niệm cốt lõi**: Tên kiến thức + vai trò 1 câu + hướng dẫn cách học (tập trung gì, bỏ qua gì) + 1–3 nguồn học có ghi chú nên đọc phần nào.
+     - **Danh sách khái niệm cốt lõi (4 cột)**:
+       1. **Kiến thức cốt lõi**: Tên kiến thức + vai trò 1 câu.
+       2. **Cách học hiệu quả**: Tập trung gì, học theo thứ tự nào, bỏ qua gì.
+       3. **Giải thích kiến thức** *(nằm giữa cột Cách học và Nguồn học — viết cho người ngoài ngành hoặc người ở lĩnh vực liên quan nhưng không chuyên sâu)*: Giải thích rõ các thuật ngữ xuất hiện ở 2 cột đầu bằng ngôn ngữ đời thường, lý giải vì sao lại đề xuất cách học đó, kèm 1 ví dụ so sánh (analogy) gần gũi với cuộc sống hằng ngày.
+       4. **Nguồn học chọn lọc**: 1–3 nguồn học có link thật và ghi chú nên đọc phần nào.
      - **Ví dụ minh họa thực tế**: Kịch bản/lệnh/luồng dữ liệu cụ thể gắn với kiến thức của phần đó.
      - **Bài tập nhỏ (2–3 bài)**: Thực hành ngắn, độc lập, có `done_criteria` rõ ràng.
    - **Bài tập lớn cuối khóa (Final Capstone)**: Một dự án thực tế nối toàn bộ các phần lại với nhau, có **lộ trình làm song hành** (học xong Phần 1 làm bước 1 của dự án, học xong Phần 2 ghép tiếp...) và **checklist nghiệm thu**.
@@ -59,8 +63,8 @@ Sau khi người học xác nhận phạm vi:
 
 ## Bước 3: Tạo thư mục, sinh sơ đồ PNG, file DOCX và xuất PDF
 
-1. Tạo thư mục đầu ra tại thư mục làm việc hiện tại: `./<topic-slug>/` (ví dụ `./kubernetes-10-ngay/`).
-2. Lưu dữ liệu khung kiến thức vào `./<topic-slug>/guide_data.json` (UTF-8, đúng schema trong [references/schema.md](./references/schema.md)).
+1. Tạo thư mục đầu ra tại thư mục làm việc hiện tại với **phần tên kiến thức VIẾT HOA**, giữ nguyên phần thời lượng viết thường: `./<TEN-KIEN-THUC-VIET-HOA>-<thoi-luong>/` (ví dụ: `./NHAP-MON-HOC-MAY-14-ngay/`, `./KUBERNETES-10-ngay/`, `./AWS-WEB-DEPLOY-7-ngay/`; nếu không có thời lượng thì viết hoa tên kiến thức như `./GIT-CO-BAN/`).
+2. Lưu dữ liệu khung kiến thức vào `./<TEN-THU-MUC>/guide_data.json` (UTF-8, đúng schema trong [references/schema.md](./references/schema.md)).
 3. Kiểm tra môi trường Python (cần `python-docx` và `Pillow`). Nếu thiếu, cài đặt từ [scripts/requirements.txt](./scripts/requirements.txt):
 
 ```bash
@@ -70,13 +74,13 @@ python -m pip install -r <skill_dir>/scripts/requirements.txt
 4. Chạy script [scripts/build_guide.py](./scripts/build_guide.py):
 
 ```bash
-python <skill_dir>/scripts/build_guide.py --input ./<topic-slug>/guide_data.json --out-dir ./<topic-slug> --slug <topic-slug>
+python <skill_dir>/scripts/build_guide.py --input ./<TEN-THU-MUC>/guide_data.json --out-dir ./<TEN-THU-MUC> --slug <topic-slug>
 ```
 
 Script sẽ tự động thực hiện trọn gói:
-- Vẽ sơ đồ tổng quan `./<topic-slug>/roadmap.png` (độ phân giải cao, tự chọn font TrueType hỗ trợ đầy đủ dấu tiếng Việt).
-- Tạo `./<topic-slug>/<topic-slug>.docx` (bố cục hiện đại, bảng tự lặp tiêu đề khi sang trang, link bấm được, hộp callout phân màu cho Ví dụ / Bài tập / Capstone, nhúng `roadmap.png` tự căn vừa trang A4, số trang ở footer).
-- Chuyển đổi `.docx` → `./<topic-slug>/<topic-slug>.pdf` bằng Microsoft Word (Windows/macOS) hoặc LibreOffice headless (`soffice`).
+- Vẽ sơ đồ tổng quan `./<TEN-THU-MUC>/roadmap.png` (độ phân giải cao, tự chọn font TrueType hỗ trợ đầy đủ dấu tiếng Việt).
+- Tạo `./<TEN-THU-MUC>/<topic-slug>.docx` (bố cục hiện đại căn thẳng lề, bảng 4 cột tự lặp tiêu đề khi sang trang, link bấm được, hộp callout phân màu cho Ví dụ / Bài tập / Capstone, nhúng `roadmap.png` tự căn vừa trang A4, số trang ở footer).
+- Chuyển đổi `.docx` → `./<TEN-THU-MUC>/<topic-slug>.pdf` bằng Microsoft Word (Windows/macOS) hoặc LibreOffice headless (`soffice`).
 - Chạy kiểm tra tự động (PNG hợp lệ, DOCX có ảnh nhúng và cấu trúc bảng, PDF có header `%PDF-` và số trang hợp lệ) rồi in báo cáo JSON ra stdout.
 
 > Nếu máy người dùng chưa cài cả Microsoft Word lẫn LibreOffice, script vẫn giữ nguyên file `.docx` hợp lệ và báo lỗi rõ ràng ở bước xuất PDF. Khi đó hãy chạy lại với `--docx-only` nếu cần kiểm chứng DOCX, đồng thời hướng dẫn người dùng cài LibreOffice (hoặc mở DOCX bằng Word/Google Docs để lưu PDF).

@@ -74,7 +74,11 @@ LABELS = {
         "time_est": "Thời lượng dự kiến",
         "concept_col": "Kiến thức cốt lõi",
         "howto_col": "Cách học hiệu quả",
+        "explain_col": "Giải thích kiến thức",
         "sources_col": "Nguồn học chọn lọc",
+        "exp_terms": "Thuật ngữ",
+        "exp_why": "Vì sao học vậy",
+        "exp_analogy": "Ví dụ đời sống",
         "examples": "Ví dụ minh họa thực tế",
         "exercises": "Bài tập nhỏ thực hành",
         "done_criteria": "Tiêu chí hoàn thành",
@@ -107,7 +111,11 @@ LABELS = {
         "time_est": "Estimated Time",
         "concept_col": "Core Concept",
         "howto_col": "How to Learn",
+        "explain_col": "Plain-Language Explanation",
         "sources_col": "Curated Resources",
+        "exp_terms": "Key terms",
+        "exp_why": "Why this way",
+        "exp_analogy": "Everyday analogy",
         "examples": "Practical Examples",
         "exercises": "Hands-On Mini-Exercises",
         "done_criteria": "Done Criteria",
@@ -136,6 +144,21 @@ def slugify(text: str) -> str:
     text = text.translate(trans)
     text = re.sub(r"[^a-z0-9]+", "-", text).strip("-")
     return text or "learning-guide"
+
+
+DURATION_SUFFIX_RE = re.compile(
+    r"^(.*?)(-\d+(?:-\d+)?-(?:ngay|tuan|gio|buoi|days?|weeks?|hours?))$",
+    re.IGNORECASE,
+)
+
+
+def format_folder_slug(text: str) -> str:
+    """Uppercase the knowledge-topic segment while keeping duration suffix lowercase."""
+    base = slugify(text)
+    m = DURATION_SUFFIX_RE.match(base)
+    if m and m.group(1):
+        return f"{m.group(1).upper()}{m.group(2).lower()}"
+    return base.upper()
 
 
 def find_unicode_fonts() -> tuple[str, str]:
@@ -382,6 +405,87 @@ def render_roadmap_png(data: dict[str, Any], out_path: Path, labels: dict[str, s
 
 # --- DOCX OOXML helpers ---
 
+def cm_to_dxa(val_cm: float) -> int:
+    return int(round(val_cm * 1440.0 / 2.54))
+
+
+def set_fixed_table_width(table: Any, col_widths_cm: list[float]) -> None:
+    """Lock exact table, grid, and cell widths so tables align identically in Word and PDF."""
+    total_dxa = sum(cm_to_dxa(w) for w in col_widths_cm)
+    tbl = table._tbl
+    tbl_pr = tbl.tblPr
+
+    for tag in ("w:tblW", "w:tblLayout", "w:tblInd"):
+        existing = tbl_pr.find(qn(tag))
+        if existing is not None:
+            tbl_pr.remove(existing)
+
+    tbl_w = OxmlElement("w:tblW")
+    tbl_w.set(qn("w:w"), str(total_dxa))
+    tbl_w.set(qn("w:type"), "dxa")
+    tbl_pr.append(tbl_w)
+
+    tbl_ind = OxmlElement("w:tblInd")
+    tbl_ind.set(qn("w:w"), "0")
+    tbl_ind.set(qn("w:type"), "dxa")
+    tbl_pr.append(tbl_ind)
+
+    tbl_layout = OxmlElement("w:tblLayout")
+    tbl_layout.set(qn("w:type"), "fixed")
+    tbl_pr.append(tbl_layout)
+
+    old_grid = tbl.find(qn("w:tblGrid"))
+    if old_grid is not None:
+        tbl.remove(old_grid)
+    new_grid = OxmlElement("w:tblGrid")
+    for w_cm in col_widths_cm:
+        gc = OxmlElement("w:gridCol")
+        gc.set(qn("w:w"), str(cm_to_dxa(w_cm)))
+        new_grid.append(gc)
+    tbl_pr.addnext(new_grid)
+
+    for row in table.rows:
+        # Handle merged cells (e.g., gridSpan=2 hero row) without distorting column widths
+        col_idx = 0
+        seen_tcs: set[int] = set()
+        for cell in row.cells:
+            tc_id = id(cell._tc)
+            if tc_id in seen_tcs:
+                col_idx += 1
+                continue
+            seen_tcs.add(tc_id)
+            tc_pr = cell._tc.get_or_add_tcPr()
+            span_el = tc_pr.find(qn("w:gridSpan"))
+            span = int(span_el.get(qn("w:val"))) if span_el is not None else 1
+            span_dxa = sum(cm_to_dxa(w) for w in col_widths_cm[col_idx : col_idx + span])
+            old_tc_w = tc_pr.find(qn("w:tcW"))
+            if old_tc_w is not None:
+                tc_pr.remove(old_tc_w)
+            tc_w = OxmlElement("w:tcW")
+            tc_w.set(qn("w:w"), str(span_dxa))
+            tc_w.set(qn("w:type"), "dxa")
+            tc_pr.append(tc_w)
+            col_idx += 1
+
+
+def set_cell_borders(cell: Any, **sides: tuple[str, str, str]) -> None:
+    """Override individual cell borders: side=('single'|'none', sz, color_hex)."""
+    tc_pr = cell._tc.get_or_add_tcPr()
+    existing = tc_pr.find(qn("w:tcBorders"))
+    if existing is not None:
+        tc_pr.remove(existing)
+    tc_bdr = OxmlElement("w:tcBorders")
+    for side, (val, sz, color) in sides.items():
+        el = OxmlElement(f"w:{side}")
+        el.set(qn("w:val"), val)
+        if val != "none":
+            el.set(qn("w:sz"), sz)
+            el.set(qn("w:space"), "0")
+            el.set(qn("w:color"), color)
+        tc_bdr.append(el)
+    tc_pr.append(tc_bdr)
+
+
 def set_cell_shading(cell: Any, fill_hex: str) -> None:
     tc_pr = cell._tc.get_or_add_tcPr()
     shd = parse_xml(f'<w:shd {nsdecls("w")} w:fill="{fill_hex}"/>')
@@ -570,19 +674,18 @@ def add_section_heading(doc: Document, text: str, font_name: str) -> None:
     style_run(r, font_name, 14.5, bold=True, color=PALETTE["primary"])
 
 
-def add_callout_box(doc: Document, title: str, bg_hex: str, accent_hex: str, font_name: str) -> Any:
+def add_callout_box(doc: Document, title: str, bg_hex: str, accent_hex: str, font_name: str, width_cm: float = 18.0) -> Any:
     """Create a 1x1 callout table and return its cell for populating content."""
     tbl = doc.add_table(rows=1, cols=1)
     tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
     tbl.autofit = False
-    tbl.columns[0].width = Cm(17.0)
+    set_fixed_table_width(tbl, [width_cm])
     set_callout_borders(tbl, accent_hex)
     prevent_row_split(tbl.rows[0])
 
     cell = tbl.cell(0, 0)
-    cell.width = Cm(17.0)
     set_cell_shading(cell, bg_hex)
-    set_cell_margins(cell, top=120, bottom=120, left=180, right=160)
+    set_cell_margins(cell, top=115, bottom=115, left=170, right=150)
 
     p = cell.paragraphs[0]
     p.paragraph_format.space_before = Pt(0)
@@ -600,15 +703,16 @@ def add_callout_box(doc: Document, title: str, bg_hex: str, accent_hex: str, fon
 def build_docx(data: dict[str, Any], roadmap_png: Path, out_docx: Path, labels: dict[str, str]) -> None:
     doc = Document()
     font_name = pick_docx_font_name()
+    content_w = 18.0
 
-    # Configure A4 page with clean 2cm margins (printable width = 17cm)
+    # Configure A4 page with balanced 1.5cm side margins (printable width = 18.0cm for crisp 4-col tables)
     section = doc.sections[0]
     section.page_width = Cm(21.0)
     section.page_height = Cm(29.7)
-    section.top_margin = Cm(1.9)
-    section.bottom_margin = Cm(1.9)
-    section.left_margin = Cm(2.0)
-    section.right_margin = Cm(2.0)
+    section.top_margin = Cm(1.7)
+    section.bottom_margin = Cm(1.7)
+    section.left_margin = Cm(1.5)
+    section.right_margin = Cm(1.5)
     section.different_first_page_header_footer = True
 
     # Base Normal style (explicit rFonts ensures clean Vietnamese diacritics across Word & LibreOffice)
@@ -634,15 +738,23 @@ def build_docx(data: dict[str, Any], roadmap_png: Path, out_docx: Path, labels: 
     ftr_p.alignment = WD_ALIGN_PARAGRAPH.RIGHT
     add_page_number_fields(ftr_p, labels["page"], font_name)
 
-    # --- Hero Header Banner ---
-    hero = doc.add_table(rows=1, cols=1)
-    hero.alignment = WD_TABLE_ALIGNMENT.CENTER
-    hero.autofit = False
-    hero.columns[0].width = Cm(17.0)
-    hero_cell = hero.cell(0, 0)
-    hero_cell.width = Cm(17.0)
+    # --- Unified Hero Header + Metadata Card (single table eliminates Word border/margin overhang) ---
+    header_tbl = doc.add_table(rows=3, cols=2)
+    header_tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
+    header_tbl.autofit = False
+    set_table_borders(header_tbl, PALETTE["border_hex"], sz="4")
+
+    hero_cell = header_tbl.cell(0, 0).merge(header_tbl.cell(0, 1))
+    prevent_row_split(header_tbl.rows[0])
     set_cell_shading(hero_cell, PALETTE["primary_hex"])
-    set_cell_margins(hero_cell, top=220, bottom=220, left=240, right=240)
+    set_cell_borders(
+        hero_cell,
+        top=("single", "6", PALETTE["primary_hex"]),
+        left=("single", "6", PALETTE["primary_hex"]),
+        right=("single", "6", PALETTE["primary_hex"]),
+        bottom=("single", "6", PALETTE["primary_hex"]),
+    )
+    set_cell_margins(hero_cell, top=210, bottom=210, left=220, right=220)
 
     hp0 = hero_cell.paragraphs[0]
     hp0.paragraph_format.space_after = Pt(4)
@@ -650,34 +762,30 @@ def build_docx(data: dict[str, Any], roadmap_png: Path, out_docx: Path, labels: 
 
     hp1 = hero_cell.add_paragraph()
     hp1.paragraph_format.space_after = Pt(6)
-    style_run(hp1.add_run(data["title"]), font_name, 20, bold=True, color=PALETTE["white"])
+    style_run(hp1.add_run(data["title"]), font_name, 19.5, bold=True, color=PALETTE["white"])
 
     if data.get("subtitle"):
         hp2 = hero_cell.add_paragraph()
         hp2.paragraph_format.space_after = Pt(0)
         style_run(hp2.add_run(data["subtitle"]), font_name, 10.5, color=(226, 232, 240))
 
-    # --- Metadata Grid ---
     meta_rows = [
         (labels["niche"], data.get("niche", "-"), labels["duration"], data.get("duration", "-")),
         (labels["level"], data.get("learner_background", "-"), labels["outcome"], data.get("target_outcome", "-")),
     ]
-    meta_tbl = doc.add_table(rows=2, cols=2)
-    meta_tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
-    meta_tbl.autofit = False
-    set_table_borders(meta_tbl, PALETTE["border_hex"], sz="4")
-    for r_idx, (k1, v1, k2, v2) in enumerate(meta_rows):
-        row = meta_tbl.rows[r_idx]
+    for r_idx, (k1, v1, k2, v2) in enumerate(meta_rows, start=1):
+        row = header_tbl.rows[r_idx]
         prevent_row_split(row)
         for c_idx, (k, v) in enumerate(((k1, v1), (k2, v2))):
             cell = row.cells[c_idx]
-            cell.width = Cm(8.5)
             set_cell_shading(cell, PALETTE["bg_soft_hex"])
             set_cell_margins(cell, top=90, bottom=90, left=140, right=140)
             p = cell.paragraphs[0]
             p.paragraph_format.space_after = Pt(2)
             style_run(p.add_run(f"{k}: "), font_name, 9.5, bold=True, color=PALETTE["primary"])
             style_run(p.add_run(str(v)), font_name, 9.5, color=PALETTE["ink"])
+
+    set_fixed_table_width(header_tbl, [content_w / 2, content_w / 2])
 
     # --- 1. Overview & Roadmap Image ---
     add_section_heading(doc, labels["overview"], font_name)
@@ -694,7 +802,7 @@ def build_docx(data: dict[str, Any], roadmap_png: Path, out_docx: Path, labels: 
         img_p.paragraph_format.keep_with_next = True
         with Image.open(roadmap_png) as im:
             aspect = im.height / max(1, im.width)
-        target_w = 16.8
+        target_w = 17.8
         if target_w * aspect > 19.5:
             img_p.add_run().add_picture(str(roadmap_png), height=Cm(19.5))
         else:
@@ -713,7 +821,7 @@ def build_docx(data: dict[str, Any], roadmap_png: Path, out_docx: Path, labels: 
         sp_tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
         sp_tbl.autofit = False
         set_table_borders(sp_tbl, PALETTE["border_hex"])
-        col_widths = [Cm(3.4), Cm(7.2), Cm(6.4)]
+        col_widths_cm = [3.4, 7.6, 7.0]
         headers = [labels["day"], labels["focus"], labels["deliverable"]]
 
         hdr_row = sp_tbl.rows[0]
@@ -721,7 +829,6 @@ def build_docx(data: dict[str, Any], roadmap_png: Path, out_docx: Path, labels: 
         prevent_row_split(hdr_row)
         for i, h_text in enumerate(headers):
             c = hdr_row.cells[i]
-            c.width = col_widths[i]
             set_cell_shading(c, PALETTE["primary_hex"])
             set_cell_margins(c, top=90, bottom=90, left=110, right=110)
             p = c.paragraphs[0]
@@ -736,12 +843,13 @@ def build_docx(data: dict[str, Any], roadmap_png: Path, out_docx: Path, labels: 
             vals = [item.get("day", ""), item.get("focus", ""), item.get("deliverable", "")]
             for i, val in enumerate(vals):
                 c = row.cells[i]
-                c.width = col_widths[i]
                 set_cell_shading(c, bg)
                 set_cell_margins(c, top=80, bottom=80, left=110, right=110)
                 p = c.paragraphs[0]
                 p.paragraph_format.space_after = Pt(0)
                 style_run(p.add_run(str(val)), font_name, 9.3, bold=(i == 0), color=PALETTE["ink"])
+
+        set_fixed_table_width(sp_tbl, col_widths_cm)
 
     # --- 3. Modular Knowledge Framework ---
     add_section_heading(doc, labels["modules_heading"], font_name)
@@ -753,12 +861,12 @@ def build_docx(data: dict[str, Any], roadmap_png: Path, out_docx: Path, labels: 
         banner = doc.add_table(rows=1, cols=1)
         banner.alignment = WD_TABLE_ALIGNMENT.CENTER
         banner.autofit = False
-        banner.columns[0].width = Cm(17.0)
+        set_table_borders(banner, mod_hex, sz="4")
         prevent_row_split(banner.rows[0])
         b_cell = banner.cell(0, 0)
-        b_cell.width = Cm(17.0)
         set_cell_shading(b_cell, mod_hex)
         set_cell_margins(b_cell, top=100, bottom=100, left=160, right=160)
+        set_fixed_table_width(banner, [content_w])
 
         bp = b_cell.paragraphs[0]
         bp.paragraph_format.space_after = Pt(0)
@@ -776,72 +884,102 @@ def build_docx(data: dict[str, Any], roadmap_png: Path, out_docx: Path, labels: 
             style_run(gp.add_run(f"{labels['goal']}: "), font_name, 9.8, bold=True, color=mod_color)
             style_run(gp.add_run(mod["goal"]), font_name, 9.8, color=PALETTE["ink"])
 
-        # Concepts table (Name + brief定位 | How to learn | Curated resources)
+        # Concepts table (4 cols: Concept | How to learn | Plain-language explanation | Curated resources)
         concepts = mod.get("concepts", [])
         if concepts:
-            c_tbl = doc.add_table(rows=1 + len(concepts), cols=3)
+            c_tbl = doc.add_table(rows=1 + len(concepts), cols=4)
             c_tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
             c_tbl.autofit = False
             set_table_borders(c_tbl, PALETTE["border_hex"])
-            c_widths = [Cm(4.5), Cm(6.8), Cm(5.7)]
-            c_headers = [labels["concept_col"], labels["howto_col"], labels["sources_col"]]
+            c_widths_cm = [3.5, 4.3, 6.0, 4.2]
+            c_headers = [
+                labels["concept_col"],
+                labels["howto_col"],
+                labels["explain_col"],
+                labels["sources_col"],
+            ]
 
             h_row = c_tbl.rows[0]
             set_repeat_header(h_row)
             prevent_row_split(h_row)
             for i, h_text in enumerate(c_headers):
                 cell = h_row.cells[i]
-                cell.width = c_widths[i]
                 set_cell_shading(cell, PALETTE["bg_soft_hex"])
-                set_cell_margins(cell, top=80, bottom=80, left=100, right=100)
+                set_cell_margins(cell, top=80, bottom=80, left=85, right=85)
                 p = cell.paragraphs[0]
                 p.paragraph_format.space_after = Pt(0)
                 p.paragraph_format.keep_with_next = True
-                style_run(p.add_run(h_text), font_name, 9.3, bold=True, color=PALETTE["primary"])
+                style_run(p.add_run(h_text), font_name, 9.0, bold=True, color=PALETTE["primary"])
 
             for idx, concept in enumerate(concepts):
                 row = c_tbl.rows[idx + 1]
                 prevent_row_split(row)
+
                 # Col 0: Concept name + short role
                 c0 = row.cells[0]
-                c0.width = c_widths[0]
                 c0.vertical_alignment = WD_ALIGN_VERTICAL.TOP
-                set_cell_margins(c0, top=80, bottom=80, left=100, right=100)
+                set_cell_margins(c0, top=75, bottom=75, left=85, right=85)
                 p0 = c0.paragraphs[0]
                 p0.paragraph_format.space_after = Pt(2)
-                style_run(p0.add_run(concept["name"]), font_name, 9.5, bold=True, color=PALETTE["ink"])
+                style_run(p0.add_run(concept["name"]), font_name, 9.0, bold=True, color=PALETTE["ink"])
                 if concept.get("why"):
                     p0b = c0.add_paragraph()
                     p0b.paragraph_format.space_after = Pt(0)
-                    style_run(p0b.add_run(concept["why"]), font_name, 8.8, color=PALETTE["muted"])
+                    style_run(p0b.add_run(concept["why"]), font_name, 8.4, color=PALETTE["muted"])
 
                 # Col 1: How to learn
                 c1 = row.cells[1]
-                c1.width = c_widths[1]
                 c1.vertical_alignment = WD_ALIGN_VERTICAL.TOP
-                set_cell_margins(c1, top=80, bottom=80, left=100, right=100)
+                set_cell_margins(c1, top=75, bottom=75, left=85, right=85)
                 p1 = c1.paragraphs[0]
                 p1.paragraph_format.space_after = Pt(0)
-                add_rich_text(p1, concept.get("how_to_learn", ""), font_name, 9.2, color=PALETTE["ink"])
+                add_rich_text(p1, concept.get("how_to_learn", ""), font_name, 8.7, color=PALETTE["ink"])
 
-                # Col 2: Curated resources (clickable links)
+                # Col 2: Plain-language explanation (jargon + rationale + everyday analogy)
                 c2 = row.cells[2]
-                c2.width = c_widths[2]
                 c2.vertical_alignment = WD_ALIGN_VERTICAL.TOP
-                set_cell_margins(c2, top=80, bottom=80, left=100, right=100)
+                set_cell_margins(c2, top=75, bottom=75, left=85, right=85)
+                exp = concept.get("explanation")
+                if isinstance(exp, dict):
+                    exp_parts = [
+                        (labels["exp_terms"], exp.get("terms", "")),
+                        (labels["exp_why"], exp.get("why_this_way", "")),
+                        (labels["exp_analogy"], exp.get("analogy", "")),
+                    ]
+                    exp_parts = [(k, v) for k, v in exp_parts if v]
+                    for e_i, (e_label, e_text) in enumerate(exp_parts):
+                        pe = c2.paragraphs[0] if e_i == 0 else c2.add_paragraph()
+                        pe.paragraph_format.space_after = Pt(3 if e_i < len(exp_parts) - 1 else 0)
+                        style_run(pe.add_run(f"{e_label}: "), font_name, 8.5, bold=True, color=PALETTE["accent"])
+                        add_rich_text(pe, e_text, font_name, 8.5, color=PALETTE["ink"])
+                elif isinstance(exp, str) and exp.strip():
+                    pe = c2.paragraphs[0]
+                    pe.paragraph_format.space_after = Pt(0)
+                    add_rich_text(pe, exp.strip(), font_name, 8.5, color=PALETTE["ink"])
+                else:
+                    pe = c2.paragraphs[0]
+                    pe.paragraph_format.space_after = Pt(0)
+                    style_run(pe.add_run("-"), font_name, 8.5, color=PALETTE["muted"])
+
+                # Col 3: Curated resources (clickable links)
+                c3 = row.cells[3]
+                c3.vertical_alignment = WD_ALIGN_VERTICAL.TOP
+                set_cell_margins(c3, top=75, bottom=75, left=85, right=85)
                 resources = concept.get("resources", [])
                 for r_i, res in enumerate(resources):
-                    pr = c2.paragraphs[0] if r_i == 0 else c2.add_paragraph()
+                    pr = c3.paragraphs[0] if r_i == 0 else c3.add_paragraph()
                     pr.paragraph_format.space_after = Pt(3 if r_i < len(resources) - 1 else 0)
-                    style_run(pr.add_run("• "), font_name, 9.0, color=PALETTE["accent"])
+                    style_run(pr.add_run("• "), font_name, 8.5, color=PALETTE["accent"])
                     url = res.get("url", "").strip()
                     r_title = res.get("title", url or "Resource")
                     if url.startswith(("http://", "https://")):
-                        add_hyperlink(pr, r_title, url, font_name, font_size=9.0)
+                        add_hyperlink(pr, r_title, url, font_name, font_size=8.5)
                     else:
-                        style_run(pr.add_run(r_title), font_name, 9.0, color=PALETTE["ink"])
+                        style_run(pr.add_run(r_title), font_name, 8.5, color=PALETTE["ink"])
                     if res.get("note"):
-                        style_run(pr.add_run(f" — {res['note']}"), font_name, 8.5, color=PALETTE["muted"])
+                        style_run(pr.add_run(f" — {res['note']}"), font_name, 8.2, color=PALETTE["muted"])
+
+            set_fixed_table_width(c_tbl, c_widths_cm)
 
             sp = doc.add_paragraph()
             sp.paragraph_format.space_before = Pt(0)

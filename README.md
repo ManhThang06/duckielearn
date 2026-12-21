@@ -33,7 +33,7 @@ pip install -r skills/duckielearn/scripts/requirements.txt
 
 - **Đa nền tảng (Claude Code, Cursor, Codex, Antigravity qua `skills`)**:
   ```bash
-  npx skills add <owner>/duckielearn
+  npx skills add ManhThang06/duckielearn
   ```
   Hoặc sao chép trực tiếp thư mục `skills/duckielearn/` vào thư mục skills của agent bạn dùng (ví dụ `.agents/skills/duckielearn/` hoặc `.claude/skills/duckielearn/`).
 
@@ -47,7 +47,7 @@ Chỉ cần nhắn tự nhiên với agent:
 - *"Tạo khung kiến thức AWS cho backend developer"*
 - *"Tôi muốn học về AI"* *(agent sẽ hỏi để chốt ngách hẹp, nền tảng và thời gian học trước khi tạo tài liệu)*
 
-Sau khi trả lời các câu hỏi làm rõ, agent sẽ tạo thư mục `./<topic-slug>/` chứa `roadmap.png`, `<topic-slug>.docx`, `<topic-slug>.pdf` và `guide_data.json`.
+Sau khi trả lời các câu hỏi làm rõ, agent sẽ tạo thư mục `./<TEN-KIEN-THUC>-<thoi-luong>/` (ví dụ `./NHAP-MON-HOC-MAY-14-ngay/`) chứa `roadmap.png`, `<topic-slug>.docx`, `<topic-slug>.pdf` và `guide_data.json`. Bảng khung kiến thức gồm 4 cột trực quan: **Kiến thức cốt lõi**, **Cách học hiệu quả**, **Giải thích kiến thức** (dễ hiểu cho người ngoài ngành, kèm ví dụ đời sống) và **Nguồn học chọn lọc**.
 
 ---
 
