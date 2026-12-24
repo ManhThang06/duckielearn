@@ -1,8 +1,8 @@
 {
   "name": "duckielearn",
   "displayName": "DuckieLearn",
-  "version": "1.1.0",
-  "description": "Tạo khung kiến thức học nhanh thực chiến (1–2 tuần) kèm sơ đồ tổng quan PNG, tài liệu DOCX định dạng đẹp và file PDF.",
+  "version": "1.2.0",
+  "description": "Tạo khung kiến thức học nhanh thực chiến (1–2 tuần) kèm sơ đồ tổng quan PNG, tài liệu DOCX/PDF định dạng đẹp và mục hướng đi tiếp theo (mở rộng ngành rộng hoặc đi chuyên sâu lên Master).",
   "repository": "https://github.com/ManhThang06/duckielearn",
   "homepage": "https://github.com/ManhThang06/duckielearn",
   "suggestedPrompts": [

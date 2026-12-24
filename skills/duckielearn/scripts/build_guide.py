@@ -44,6 +44,10 @@ PALETTE = {
     "capstone_border_hex": "D97706",# Amber 600
     "warn_bg_hex": "FFF1F2",        # Rose 50
     "warn_border_hex": "E11D48",    # Rose 600
+    "deep_bg_hex": "EEF2FF",        # Indigo 50
+    "deep_border_hex": "4F46E5",    # Indigo 600
+    "broaden_bg_hex": "F5F3FF",     # Violet 50
+    "broaden_border_hex": "7C3AED", # Violet 600
     "white": (255, 255, 255),
 }
 
@@ -90,6 +94,12 @@ LABELS = {
         "capstone_stretch": "Mở rộng (nếu còn thời gian)",
         "out_of_scope": "5. Những thứ nên tạm bỏ qua (Tránh sa đà)",
         "out_of_scope_box": "Giữ đúng trọng tâm 1–2 tuần đầu",
+        "next_steps_heading": "6. Hướng đi tiếp theo (Lộ trình lên Master)",
+        "next_steps_deep": "Đi chuyên sâu (Đào sâu ngách hiện tại)",
+        "next_steps_broaden": "Mở rộng (Khám phá thêm trong ngành rộng)",
+        "next_steps_topics": "Trọng tâm nên học",
+        "next_steps_sources": "Gợi ý tìm hiểu",
+        "next_steps_advice": "Lời khuyên để đạt trình độ Master",
         "capstone_badge": "BÀI TẬP LỚN FINAL",
         "module_prefix": "PHẦN",
         "page": "Trang",
@@ -127,6 +137,12 @@ LABELS = {
         "capstone_stretch": "Stretch Goals (Optional)",
         "out_of_scope": "5. What to Skip For Now (Avoid Rabbit Holes)",
         "out_of_scope_box": "Stay Focused During Your First 1–2 Weeks",
+        "next_steps_heading": "6. Next Steps (Path to Mastery)",
+        "next_steps_deep": "Go Deeper (Master This Niche)",
+        "next_steps_broaden": "Go Broader (Expand Across the Field)",
+        "next_steps_topics": "Key focus areas",
+        "next_steps_sources": "Recommended starting points",
+        "next_steps_advice": "Path-to-Mastery Advice",
         "capstone_badge": "FINAL CAPSTONE PROJECT",
         "module_prefix": "MODULE",
         "page": "Page",
@@ -1062,6 +1078,78 @@ def build_docx(data: dict[str, Any], roadmap_png: Path, out_docx: Path, labels: 
             wp = w_cell.add_paragraph()
             wp.paragraph_format.space_after = Pt(2)
             style_run(wp.add_run(f"• {it}"), font_name, 9.4, color=PALETTE["ink"])
+
+    # --- 6. Next Steps (Go Deeper or Go Broader toward Mastery) ---
+    next_steps = data.get("next_steps")
+    if isinstance(next_steps, dict) and any(
+        next_steps.get(k) for k in ("context", "deep_dive", "broaden", "mastery_advice")
+    ):
+        add_section_heading(doc, labels["next_steps_heading"], font_name)
+        if next_steps.get("context"):
+            cp = doc.add_paragraph()
+            cp.paragraph_format.space_after = Pt(6)
+            add_rich_text(cp, str(next_steps["context"]), font_name, 9.8, color=PALETTE["ink"])
+
+        for track_key, label_key, bg_hex, border_hex in (
+            ("deep_dive", "next_steps_deep", PALETTE["deep_bg_hex"], PALETTE["deep_border_hex"]),
+            ("broaden", "next_steps_broaden", PALETTE["broaden_bg_hex"], PALETTE["broaden_border_hex"]),
+        ):
+            tracks = next_steps.get(track_key, [])
+            if not tracks:
+                continue
+            t_cell = add_callout_box(doc, labels[label_key], bg_hex, border_hex, font_name)
+            for idx_t, item in enumerate(tracks):
+                tp = t_cell.add_paragraph()
+                tp.paragraph_format.space_before = Pt(3 if idx_t > 0 else 0)
+                tp.paragraph_format.space_after = Pt(2)
+                if isinstance(item, dict):
+                    title = str(item.get("title", "")).strip()
+                    why = str(item.get("why", "")).strip()
+                    style_run(tp.add_run(f"▸ {title}"), font_name, 9.5, bold=True, color=PALETTE["ink"])
+                    if why:
+                        style_run(tp.add_run(": "), font_name, 9.4, bold=True, color=PALETTE["ink"])
+                        add_rich_text(tp, why, font_name, 9.3, color=PALETTE["ink"])
+
+                    topics = item.get("topics")
+                    if topics:
+                        top_str = " · ".join(str(x) for x in topics) if isinstance(topics, list) else str(topics)
+                        ptop = t_cell.add_paragraph()
+                        ptop.paragraph_format.left_indent = Cm(0.45)
+                        ptop.paragraph_format.space_after = Pt(2)
+                        style_run(ptop.add_run(f"{labels['next_steps_topics']}: "), font_name, 8.8, bold=True, color=PALETTE["primary"])
+                        add_rich_text(ptop, top_str, font_name, 8.8, color=PALETTE["muted"])
+
+                    resources = item.get("resources", [])
+                    if resources:
+                        pres = t_cell.add_paragraph()
+                        pres.paragraph_format.left_indent = Cm(0.45)
+                        pres.paragraph_format.space_after = Pt(2)
+                        style_run(pres.add_run(f"{labels['next_steps_sources']}: "), font_name, 8.8, bold=True, color=PALETTE["accent"])
+                        for r_i, res in enumerate(resources):
+                            if r_i > 0:
+                                style_run(pres.add_run("  |  "), font_name, 8.5, color=PALETTE["muted"])
+                            if isinstance(res, dict):
+                                url = res.get("url", "").strip()
+                                r_title = res.get("title", url or "Resource")
+                                if url.startswith(("http://", "https://")):
+                                    add_hyperlink(pres, r_title, url, font_name, font_size=8.6)
+                                else:
+                                    style_run(pres.add_run(r_title), font_name, 8.6, color=PALETTE["ink"])
+                                if res.get("note"):
+                                    style_run(pres.add_run(f" ({res['note']})"), font_name, 8.3, color=PALETTE["muted"])
+                            else:
+                                style_run(pres.add_run(str(res)), font_name, 8.6, color=PALETTE["ink"])
+                else:
+                    add_rich_text(tp, f"▸ {item}", font_name, 9.4, color=PALETTE["ink"])
+
+        advice = next_steps.get("mastery_advice")
+        if advice:
+            ap = doc.add_paragraph()
+            ap.paragraph_format.space_before = Pt(2)
+            ap.paragraph_format.space_after = Pt(6)
+            style_run(ap.add_run(f"★ {labels['next_steps_advice']}: "), font_name, 9.5, bold=True, color=PALETTE["primary"])
+            advice_text = " ".join(str(x) for x in advice) if isinstance(advice, list) else str(advice)
+            add_rich_text(ap, advice_text, font_name, 9.5, color=PALETTE["ink"])
 
     out_docx.parent.mkdir(parents=True, exist_ok=True)
     doc.save(out_docx)

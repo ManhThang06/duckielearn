@@ -196,7 +196,48 @@ SAMPLE_GUIDE = {
         "Service Mesh (Istio / Linkerd) — chỉ học khi hệ thống thực sự có hàng chục microservice.",
         "Tự viết Custom Resource Definition (CRD) & Operator bằng Go.",
         "Cài cụm đa master thủ công (Kubernetes The Hard Way) — quá tốn thời gian cho 2 tuần đầu."
-    ]
+    ],
+    "next_steps": {
+        "context": "Từ nền tảng Linux/Docker và mục tiêu tự triển khai ứng dụng web ban đầu, sau khi hoàn thành cụm local 10 ngày bạn có thể chọn đào sâu năng lực vận hành Kubernetes chuẩn production hoặc mở rộng sang hệ sinh thái DevOps/Cloud-Native xung quanh.",
+        "deep_dive": [
+            {
+                "title": "Đóng gói & vận hành chuẩn Production (Helm, RBAC, NetworkPolicy)",
+                "why": "Biến bộ YAML rời thành chart tái sử dụng được cho nhiều môi trường và siết chặt phân quyền bảo mật cụm.",
+                "topics": ["Helm Charts & Values", "RBAC & ServiceAccount", "NetworkPolicy", "ResourceQuota & HPA"],
+                "resources": [
+                    {"title": "Helm Official Docs", "url": "https://helm.sh/docs/", "note": "Làm theo Quickstart & Chart Template Guide"},
+                    {"title": "Kubernetes Security Checklist", "url": "https://kubernetes.io/docs/concepts/security/", "note": "Đọc RBAC & Pod Security Standards"}
+                ]
+            },
+            {
+                "title": "Quan sát hệ thống & tự động hóa triển khai (Observability & GitOps)",
+                "why": "Để đạt trình độ Master vận hành thực chiến, bạn cần phát hiện sự cố trước người dùng và đồng bộ hạ tầng tự động qua Git.",
+                "topics": ["Prometheus & Grafana", "OpenTelemetry", "Argo CD (GitOps)"],
+                "resources": [
+                    {"title": "Argo CD Getting Started", "url": "https://argo-cd.readthedocs.io/en/stable/getting_started/", "note": "Dựng luồng auto-sync từ repo Git"}
+                ]
+            }
+        ],
+        "broaden": [
+            {
+                "title": "Hạ tầng dưới dạng mã (Infrastructure as Code với Terraform)",
+                "why": "Nếu mục tiêu rộng hơn là DevOps/Cloud, Terraform giúp bạn dựng cụm Managed K8s (EKS/GKE/AKS) lặp lại được bằng code.",
+                "topics": ["Terraform State & Modules", "Managed K8s (EKS / GKE)", "VPC & Load Balancer"],
+                "resources": [
+                    {"title": "Terraform Tutorials", "url": "https://developer.hashicorp.com/terraform/tutorials", "note": "Bắt đầu với phần Provision EKS/GKE"}
+                ]
+            },
+            {
+                "title": "CI/CD Pipeline toàn diện (GitHub Actions + Container Registry)",
+                "why": "Nối vòng đời từ lúc commit code → build/scan image → deploy tự động lên Kubernetes.",
+                "topics": ["GitHub Actions Workflows", "Image Scanning (Trivy)", "Blue/Green & Canary Deploy"],
+                "resources": [
+                    {"title": "GitHub Actions Docs", "url": "https://docs.github.com/en/actions", "note": "Xem mẫu build & push Docker image"}
+                ]
+            }
+        ],
+        "mastery_advice": "Đưa chính dự án Capstone lên một cụm Managed K8s thực tế với CI/CD + monitoring, chủ động tạo sự cố (chaos testing) và luyện theo khung đề thi thực hành CKA/CKAD để củng cố phản xạ xử lý hệ thống."
+    }
 }
 
 
@@ -239,6 +280,30 @@ def main() -> None:
             "Giải thích kiến thức",
             "Nguồn học chọn lọc",
         ], f"Unexpected 4-col headers: {headers}"
+
+        # Verify Section 6 (Next Steps) renders context, deep_dive, broaden, and mastery_advice
+        all_para_text = "\n".join(p.text for p in doc.paragraphs)
+        all_table_text = "\n".join(c.text for t in doc.tables for r in t.rows for c in r.cells)
+        assert "6. Hướng đi tiếp theo (Lộ trình lên Master)" in all_para_text, "Missing Section 6 heading"
+        assert "Lời khuyên để đạt trình độ Master" in all_para_text, "Missing mastery_advice"
+        assert "Đi chuyên sâu (Đào sâu ngách hiện tại)" in all_table_text, "Missing deep_dive callout"
+        assert "Mở rộng (Khám phá thêm trong ngành rộng)" in all_table_text, "Missing broaden callout"
+        assert "Helm Official Docs" in all_table_text and "Terraform Tutorials" in all_table_text, "Missing next_steps resources"
+
+        # Backwards-compatibility check: guide JSON without next_steps still builds cleanly
+        legacy = {k: v for k, v in SAMPLE_GUIDE.items() if k != "next_steps"}
+        legacy_dir = tmp_dir / "LEGACY-CHECK"
+        legacy_dir.mkdir(parents=True, exist_ok=True)
+        legacy_json = legacy_dir / "guide_data.json"
+        legacy_json.write_text(json.dumps(legacy, ensure_ascii=False, indent=2), encoding="utf-8")
+        res_legacy = subprocess.run(
+            [sys.executable, str(SCRIPT), "--input", str(legacy_json), "--out-dir", str(legacy_dir), "--docx-only"],
+            capture_output=True,
+            text=True,
+        )
+        assert res_legacy.returncode == 0, f"Legacy build without next_steps failed:\n{res_legacy.stderr}"
+        legacy_doc = Document(json.loads(res_legacy.stdout)["docx"]["path"])
+        assert "6. Hướng đi tiếp theo" not in "\n".join(p.text for p in legacy_doc.paragraphs)
         print("ALL CHECKS PASSED")
 
 

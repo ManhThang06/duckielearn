@@ -85,7 +85,45 @@ Script [build_guide.py](../scripts/build_guide.py) đọc 1 file JSON UTF-8 theo
   },
   "out_of_scope": [
     "Chủ đề nâng cao nên tạm bỏ qua trong 1–2 tuần đầu + lý do ngắn gọn"
-  ]
+  ],
+  "next_steps": {
+    "context": "1–2 câu kết nối bối cảnh từ các prompt ban đầu (ngành rộng hay ngách hẹp, nền tảng, mục tiêu) với chặng đường tiến tới trình độ Master sau khóa học ngắn.",
+    "deep_dive": [
+      {
+        "title": "Hướng đi chuyên sâu 1 (đào sâu chính ngách đang học)",
+        "why": "Lý do hướng này giúp nâng trình từ làm được lên Master, gắn với mục tiêu ban đầu",
+        "topics": [
+          "Kiến thức/kỹ thuật chuyên sâu 1",
+          "Kiến thức/kỹ thuật chuyên sâu 2"
+        ],
+        "resources": [
+          {
+            "title": "Tên tài nguyên ngắn gọn",
+            "url": "https://... (link thật đã kiểm chứng)",
+            "note": "Nên đọc/thực hành phần nào"
+          }
+        ]
+      }
+    ],
+    "broaden": [
+      {
+        "title": "Hướng mở rộng 1 (mở sang mảng/ngách liền kề trong ngành rộng)",
+        "why": "Kết nối lại với ngành rộng từ prompt ban đầu hoặc hệ sinh thái liên quan để có tầm nhìn toàn diện",
+        "topics": [
+          "Mảng kiến thức liên quan 1",
+          "Mảng kiến thức liên quan 2"
+        ],
+        "resources": [
+          {
+            "title": "Tên tài nguyên ngắn gọn",
+            "url": "https://... (link thật đã kiểm chứng)",
+            "note": "Bắt đầu từ đâu"
+          }
+        ]
+      }
+    ],
+    "mastery_advice": "1–2 câu lời khuyên thực chiến (dự án thực tế, đọc tài liệu chuẩn/source/paper, thiết kế hệ thống) để đạt tới trình độ Master trong lĩnh vực."
+  }
 }
 ```
 
@@ -98,3 +136,4 @@ Script [build_guide.py](../scripts/build_guide.py) đọc 1 file JSON UTF-8 theo
 - **URL nguồn học**: Chỉ dùng link thật đã tìm qua công cụ web search hoặc URL tài liệu chính thức chắc chắn tồn tại. Không bịa link.
 - **Ví dụ & bài tập**: Mỗi phần có **1–2 ví dụ** thực tế và **2–3 bài tập nhỏ** kèm `done_criteria` rõ ràng.
 - **Bài tập lớn (`capstone`)**: Bắt buộc có `milestones` gắn song hành với từng phần trong `modules` để người học vừa học vừa dựng dự án ngay từ ngày đầu.
+- **Hướng đi tiếp theo (`next_steps`)**: Dựa trực tiếp vào thông tin từ các prompt ban đầu (chủ đề gốc, nền tảng, mục tiêu). Cung cấp **2–3 hướng `deep_dive`** (đi chuyên sâu vào chính ngách hẹp đang học) và **2–3 hướng `broaden`** (mở rộng sang các mảng liền kề khi xuất phát từ ngành rộng hoặc cần tầm nhìn hệ sinh thái), mỗi hướng kèm `topics` trọng tâm và **1–2 URL thật** đã kiểm chứng, cùng `mastery_advice` ngắn gọn, thực chiến. Trường `next_steps` là tùy chọn về mặt parser (tương thích ngược JSON cũ) nhưng **luôn nên điền đầy đủ** khi sinh tài liệu mới.

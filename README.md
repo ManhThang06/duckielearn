@@ -6,7 +6,7 @@ Khi người học đưa yêu cầu (ví dụ: *"Tôi muốn học AWS"*, *"Tạ
 
 1. **Làm rõ phạm vi & hồ sơ người học**: Nếu chủ đề rộng (AI, AWS, Version Control...), chủ động gợi ý ngách hẹp, đồng thời hỏi nền tảng hiện có, quỹ thời gian khả thi và mục tiêu đầu ra.
 2. **Tổng hợp kiến thức theo nguyên tắc 80/20**: Kết hợp tra cứu internet + kiến thức nền để xây khung kiến thức gọn sắc — **không viết sách giáo khoa**, chỉ nêu tên kiến thức, vai trò, cách học hiệu quả và nguồn học chọn lọc có link thật.
-3. **Thiết kế thực hành song hành**: Mỗi phần đều có ví dụ thực tế + bài tập nhỏ (kèm tiêu chí hoàn thành) và 1 bài tập lớn cuối khóa (Final Capstone) gắn mốc làm dần theo từng phần.
+3. **Thiết kế thực hành song hành & hướng đi lên Master**: Mỗi phần đều có ví dụ thực tế + bài tập nhỏ (kèm tiêu chí hoàn thành), 1 bài tập lớn cuối khóa (Final Capstone) gắn mốc làm dần theo từng phần, và mục **Hướng đi tiếp theo** đề xuất nhánh **đi chuyên sâu** (ngách hẹp) hoặc **mở rộng** (ngành rộng) bám sát prompt ban đầu để người học tiến tới trình độ Master.
 4. **Xuất bộ tài liệu hoàn chỉnh trong thư mục riêng**:
    - `roadmap.png`: Sơ đồ khung kiến thức & lộ trình trực quan (tự chọn font Unicode chuẩn tiếng Việt).
    - `<topic-slug>.docx`: Tài liệu Word định dạng sạch đẹp, hộp callout phân màu, bảng lặp tiêu đề, link bấm được, nhúng sơ đồ.
@@ -47,7 +47,7 @@ Chỉ cần nhắn tự nhiên với agent:
 - *"Tạo khung kiến thức AWS cho backend developer"*
 - *"Tôi muốn học về AI"* *(agent sẽ hỏi để chốt ngách hẹp, nền tảng và thời gian học trước khi tạo tài liệu)*
 
-Sau khi trả lời các câu hỏi làm rõ, agent sẽ tạo thư mục `./<TEN-KIEN-THUC>-<thoi-luong>/` (ví dụ `./NHAP-MON-HOC-MAY-14-ngay/`) chứa `roadmap.png`, `<topic-slug>.docx`, `<topic-slug>.pdf` và `guide_data.json`. Bảng khung kiến thức gồm 4 cột trực quan: **Kiến thức cốt lõi**, **Cách học hiệu quả**, **Giải thích kiến thức** (dễ hiểu cho người ngoài ngành, kèm ví dụ đời sống) và **Nguồn học chọn lọc**.
+Sau khi trả lời các câu hỏi làm rõ, agent sẽ tạo thư mục `./<TEN-KIEN-THUC>-<thoi-luong>/` (ví dụ `./NHAP-MON-HOC-MAY-14-ngay/`) chứa `roadmap.png`, `<topic-slug>.docx`, `<topic-slug>.pdf` và `guide_data.json`. Bảng khung kiến thức gồm 4 cột trực quan: **Kiến thức cốt lõi**, **Cách học hiệu quả**, **Giải thích kiến thức** (dễ hiểu cho người ngoài ngành, kèm ví dụ đời sống) và **Nguồn học chọn lọc**, khép lại bằng mục **Hướng đi tiếp theo** gợi ý lộ trình chuyên sâu hoặc mở rộng để làm chủ lĩnh vực.
 
 ---
 
